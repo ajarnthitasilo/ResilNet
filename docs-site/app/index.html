@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ResilNet Field Reference</title>
+<meta name="description" content="ResilNet — ชั้นการรับส่ง ค่าแฮชเฟิร์มแวร์ ESP32 BLE UUID และคำสั่ง build ใช้งานออฟไลน์ได้">
+<meta name="theme-color" content="#0a0e13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ResilNet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  /* standalone shell: the hosted copy supplies what the artifact runtime used to */
+  :root {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body { margin: 0; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+  #netpill {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  #netpill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+    flex: none;
+  }
+</style>
+</head>
+<body>
+<style>
+/* Layout: one scrolling column of instrument panels — sticky station bar, range chart, then reference tables */
+:root {
+  --bg: #0a0e13;
+  --panel: #111a22;
+  --panel-2: #16222c;
+  --line: #22323f;
+  --fg: #e4ecf2;
+  --muted: #8ea3b4;
+  --accent: #5fd0a8;
+  --accent-soft: rgba(95, 208, 168, 0.14);
+  --warn: #e8a33d;
+  --far: #7aa7e8;
+  --font-text: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef2f4;
+    --panel: #ffffff;
+    --panel-2: #f5f8f9;
+    --line: #d4dde2;
+    --fg: #0f1a22;
+    --muted: #556877;
+    --accent: #0a7a5e;
+    --accent-soft: rgba(10, 122, 94, 0.10);
+    --warn: #96591a;
+    --far: #2a5fa8;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eef2f4;
+  --panel: #ffffff;
+  --panel-2: #f5f8f9;
+  --line: #d4dde2;
+  --fg: #0f1a22;
+  --muted: #556877;
+  --accent: #0a7a5e;
+  --accent-soft: rgba(10, 122, 94, 0.10);
+  --warn: #96591a;
+  --far: #2a5fa8;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--panel);
+}
+.wrap {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---- station bar ---- */
+.bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 11;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.bar-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-block: 12px;
+}
+.mark { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.mark svg { display: block; flex: none; }
+.mark-name {
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+.mark-sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pill b { color: var(--fg); font-weight: 600; }
+.pill.live { border-color: var(--accent); color: var(--accent); }
+.pill.live b { color: var(--accent); }
+.langs { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.langs button {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  cursor: pointer;
+}
+.langs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.langs button:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- sections ---- */
+section { padding-block: 34px; }
+section + section { border-top: 1px solid var(--line); }
+h1 {
+  font-size: clamp(1.7rem, 5.2vw, 2.5rem);
+  line-height: 1.22;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.22rem;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+.lede { color: var(--muted); max-width: 62ch; margin: 0 0 18px; }
+.note { color: var(--muted); font-size: 0.86rem; margin: 14px 0 0; max-width: 70ch; }
+h2 + .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; max-width: 64ch; }
+
+/* ---- range chart ---- */
+.chart { margin-top: 6px; }
+.rrow { display: grid; grid-template-columns: 11.5rem 1fr; gap: 10px 14px; align-items: center; padding-block: 7px; }
+.rname { font-size: 0.86rem; font-weight: 500; min-width: 0; }
+.rname span { display: block; font-family: var(--font-mono); font-size: 0.67rem; color: var(--muted); letter-spacing: 0.04em; }
+.track {
+  position: relative;
+  height: 20px;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 25%);
+}
+.bar-seg {
+  position: absolute;
+  top: 4px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.bar-seg.mid { background: var(--warn); }
+.bar-seg.far { background: repeating-linear-gradient(135deg, var(--far) 0 5px, transparent 5px 10px); border: 1px dashed var(--far); top: 3px; }
+.axis {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: 14px;
+  margin-top: 2px;
+}
+.axis-in { position: relative; height: 1.4rem; font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); }
+.axis-in i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
+.axis-in i:first-child { transform: none; }
+@media (max-width: 620px) {
+  .rrow, .axis { grid-template-columns: 1fr; gap: 4px; }
+  .axis-in i:last-child { transform: translateX(-100%); }
+}
+
+/* ---- cards ---- */
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+.card h3 { margin: 0 0 6px; font-size: 1rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.card .tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* ---- tables ---- */
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+  background: var(--panel-2);
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+code, .hash { font-family: var(--font-mono); font-size: 0.82em; }
+.hash { word-break: break-all; color: var(--muted); }
+.fname { font-family: var(--font-mono); font-size: 0.8rem; word-break: break-all; }
+
+/* ---- copy ---- */
+.copy {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.copy[data-done="1"] { color: var(--accent); border-color: var(--accent); }
+
+/* ---- code blocks ---- */
+.cmd { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; }
+.cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+.cmd-head span { margin-right: auto; color: var(--muted); min-width: 0; }
+.cmd pre { margin: 0; padding: 12px; overflow-x: auto; }
+.cmd code { font-size: 0.8rem; line-height: 1.7; white-space: pre; }
+
+/* ---- links ---- */
+.links { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+a.link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+}
+a.link:hover { border-color: var(--accent); }
+a.link b { font-weight: 600; font-size: 0.93rem; }
+a.link em { font-style: normal; font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); margin-left: auto; white-space: nowrap; }
+a.link i { display: block; font-style: normal; font-size: 0.8rem; color: var(--muted); }
+.link-txt { min-width: 0; }
+
+/* ---- steps ---- */
+ol.steps { margin: 0; padding-left: 1.3em; }
+ol.steps li { margin-bottom: 8px; }
+ol.steps li::marker { font-family: var(--font-mono); color: var(--accent); font-size: 0.86em; }
+.tree { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; }
+.tree pre { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.75; white-space: pre; }
+.tree b { color: var(--accent); font-weight: 500; }
+footer { padding-block: 26px 40px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); }
+footer p { margin: 0 0 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <div class="mark">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="3" fill="var(--accent)"></circle>
+        <circle cx="13" cy="13" r="7" fill="none" stroke="var(--accent)" stroke-width="1.4" opacity="0.65"></circle>
+        <circle cx="13" cy="13" r="11.2" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity="0.3"></circle>
+      </svg>
+      <div>
+        <div class="mark-name">ResilNet</div>
+        <span class="mark-sub" data-en="field reference">คู่มืออ้างอิงภาคสนาม</span>
+      </div>
+    </div>
+    <span class="pill live">app <b>1.10.0</b> (+94)</span>
+    <span class="pill">firmware <b>1.9.49</b></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" id="lang-th" aria-pressed="true">ไทย</button>
+      <button type="button" id="lang-en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap">
+    <p class="eyebrow" data-en="account-less crisis messaging">ระบบสื่อสารยามวิกฤต ไม่ต้องสมัครบัญชี</p>
+    <h1 data-en="Messaging that keeps working when the network stops.">สื่อสารต่อได้ แม้เครือข่ายล่ม</h1>
+    <p class="lede" data-en="ResilNet carries messages with no cellular service and no central server: phone Bluetooth nearby, ESP32 / LoRa for longer reach, a Reticulum home node on site Wi-Fi, and public Nostr relays when the internet is back. Identity is a keypair made on the device — no email, no phone number.">ResilNet ส่งข้อความได้โดยไม่ต้องมีสัญญาณมือถือและไม่มีเซิร์ฟเวอร์กลาง — ใช้ Bluetooth ระหว่างเครื่องที่อยู่ใกล้ ใช้ ESP32 / LoRa สำหรับระยะไกลขึ้น ใช้ Home node (Reticulum) บน Wi‑Fi ในพื้นที่ และซิงก์ผ่าน Nostr relay สาธารณะเมื่อกลับมามีเน็ต ตัวตนคือคู่กุญแจที่สร้างบนเครื่อง ไม่ต้องใช้อีเมลหรือเบอร์โทร</p>
+    <div class="grid">
+      <div class="card">
+        <span class="tag" data-en="no backend">ไม่มีเซิร์ฟเวอร์กลาง</span>
+        <h3 data-en="Nostr instead of a cloud">ใช้ Nostr แทนคลาวด์</h3>
+        <p data-en="Remote sync rides public Nostr relays, optionally over Tor SOCKS. Nothing to shut down and no app server to trust.">การซิงก์ระยะไกลวิ่งผ่าน Nostr relay สาธารณะ เลือกส่งผ่าน Tor SOCKS ได้ ไม่มีเซิร์ฟเวอร์ของแอปให้ถูกปิดหรือต้องเชื่อใจ</p>
+      </div>
+      <div class="card">
+        <span class="tag" data-en="identity">ตัวตน</span>
+        <h3 data-en="Keys made on first launch">สร้างกุญแจตอนเปิดครั้งแรก</h3>
+        <p data-en="secp256k1 npub / nsec generated on-device. 1:1 chats are sealed end-to-end with delivery and read receipts.">สร้าง secp256k1 (npub / nsec) บนเครื่อง แชต 1:1 เข้ารหัสปลายทางถึงปลายทาง มีสถานะส่งถึงและอ่านแล้ว</p>
+      </div>
+      <div class="card">
+        <span class="tag" data-en="offline queue">คิวออฟไลน์</span>
+        <h3 data-en="Store now, flush later">เก็บไว้ก่อน ส่งเมื่อออนไลน์</h3>
+        <p data-en="A Rust core handles dedupe, hybrid fan-out routing and the local queue, so messages written offline leave as soon as any tier opens.">แกน Rust จัดการ dedupe, routing แบบ fan-out และคิวในเครื่อง ข้อความที่พิมพ์ตอนออฟไลน์จะถูกส่งทันทีที่ช่องทางใดช่องทางหนึ่งเปิด</p>
+      </div>
+      <div class="card">
+        <span class="tag" data-en="public mesh">เมชสาธารณะ</span>
+        <h3 data-en="#mesh bulletins, 3-day TTL">ประกาศ #mesh เก็บ 3 วัน</h3>
+        <p data-en="Self-signed plaintext announcements anyone in radio range can read with no prior key exchange. ESP32 mules store and forward them for late joiners.">ประกาศแบบข้อความเปิดที่เซ็นด้วยกุญแจตัวเอง ใครอยู่ในระยะวิทยุก็อ่านได้โดยไม่ต้องแลกกุญแจก่อน โหนด ESP32 เก็บต่อให้คนที่เข้ามาช้า</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="transport tiers">ชั้นการรับส่ง</p>
+    <h2 data-en="Seven ways out, picked automatically">ทางออกเจ็ดชั้น เลือกให้อัตโนมัติ</h2>
+    <p class="sub" data-en="Approximate open-air reach on a log scale. Real distance depends on terrain, antenna and enclosure — treat these as typical field numbers, not guarantees.">ระยะโดยประมาณในที่โปร่ง มาตราส่วนลอการิทึม ระยะจริงขึ้นกับภูมิประเทศ เสาอากาศ และกล่องหุ้ม ให้ถือเป็นค่าที่พบทั่วไป ไม่ใช่ค่ารับประกัน</p>
+    <div class="chart">
+      <div class="rrow">
+        <div class="rname" data-en="Wrist — Apple Watch<span>watch ↔ iPhone</span>">ข้อมือ — Apple Watch<span>watch ↔ iPhone</span></div>
+        <div class="track"><div class="bar-seg" style="left:0;width:25%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Near — phone BLE mesh<span>BLE discovery</span>">ใกล้ — BLE เมชระหว่างมือถือ<span>BLE discovery</span></div>
+        <div class="track"><div class="bar-seg" style="left:25%;width:19.5%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Mid — ESP32 data mule<span>BLE + store &amp; forward</span>">กลาง — ESP32 data mule<span>BLE + store &amp; forward</span></div>
+        <div class="track"><div class="bar-seg" style="left:29.4%;width:20.6%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="LAN — local Wi-Fi<span>hotspot / router</span>">LAN — Wi‑Fi ในพื้นที่<span>hotspot / router</span></div>
+        <div class="track"><div class="bar-seg" style="left:32.5%;width:19.5%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Home — Reticulum node<span>Mac / Pi LXMF bridge</span>">บ้าน — Home node Reticulum<span>Mac / Pi LXMF bridge</span></div>
+        <div class="track"><div class="bar-seg" style="left:36.9%;width:17.5%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Mid+ — Wi-Fi HaLow<span>sub-1 GHz, optional</span>">กลาง+ — Wi‑Fi HaLow<span>sub‑1 GHz, ทางเลือก</span></div>
+        <div class="track"><div class="bar-seg mid" style="left:61.9%;width:17.5%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Mid — LoRa gateway mesh<span>AS923 ~923.5 MHz</span>">กลาง — LoRa gateway เมช<span>AS923 ~923.5 MHz</span></div>
+        <div class="track"><div class="bar-seg mid" style="left:67.5%;width:32.5%"></div></div>
+      </div>
+      <div class="rrow">
+        <div class="rname" data-en="Far — Nostr relays<span>internet, unbounded</span>">ไกล — Nostr relay<span>มีอินเทอร์เน็ต ไม่จำกัดระยะ</span></div>
+        <div class="track"><div class="bar-seg far" style="left:0;width:100%"></div></div>
+      </div>
+      <div class="axis">
+        <div></div>
+        <div class="axis-in">
+          <i style="left:0">1 m</i>
+          <i style="left:25%">10 m</i>
+          <i style="left:50%">100 m</i>
+          <i style="left:75%">1 km</i>
+          <i style="left:100%">10 km</i>
+        </div>
+      </div>
+    </div>
+    <p class="note" data-en="LoRa relay multi-hops opaque ResilNetRadioPacket frames with TTL decrement, packet_id dedupe and an airtime rate cap. Phone chat TTL defaults are message = 5 and ACK = 3, which is enough for multi-hop without app changes. ResilNet LoRa is its own protocol — not Meshtastic-compatible on RF.">LoRa relay ส่งต่อเฟรม ResilNetRadioPacket แบบหลายฮอป ลด TTL ทุกฮอป กัน packet ซ้ำด้วย packet_id และจำกัด airtime ค่าเริ่มต้น TTL ของแชตคือ message = 5 และ ACK = 3 ซึ่งพอสำหรับหลายฮอปโดยไม่ต้องแก้แอป หมายเหตุ ResilNet LoRa เป็นโปรโตคอลของตัวเอง ไม่เข้ากันกับ Meshtastic บนคลื่นวิทยุ</p>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="esp32 firmware">เฟิร์มแวร์ ESP32</p>
+    <h2 data-en="Release binaries and hashes">ไฟล์ .bin และค่าแฮช</h2>
+    <p class="sub" data-en="From releases/firmware/manifest.json — baseline 1.9.49, minimum compatible app 1.9.0, updated 2026-08-11. The app downloads online first, then a verified local cache, then the bundled baseline for offline flashing.">อ้างจาก releases/firmware/manifest.json — baseline 1.9.49, แอปต่ำสุดที่เข้ากันได้ 1.9.0, อัปเดต 2026‑08‑11 แอปจะดาวน์โหลดออนไลน์ก่อน แล้วใช้แคชในเครื่องที่ตรวจแฮชแล้ว และสุดท้ายใช้ไฟล์ที่ฝังมากับแอปสำหรับแฟลชออฟไลน์</p>
+    <div class="tscroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Artifact">ไฟล์</th>
+            <th data-en="Role">หน้าที่</th>
+            <th data-en="Size">ขนาด</th>
+            <th>SHA-256</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="fname">resilnet_esp32_standalone.bin</div>
+              <code>pio run -e standalone</code>
+            </td>
+            <td data-en="BLE data mule, store-and-forward, OTA">BLE data mule, store‑and‑forward, OTA</td>
+            <td class="num">694,816 B<br>678 KB</td>
+            <td>
+              <div class="hash">e475ba48772c9fe05e72a15c774ab6a00307733de6153ebe9d7efc5c70acfac2</div>
+              <button class="copy" type="button" data-copy="e475ba48772c9fe05e72a15c774ab6a00307733de6153ebe9d7efc5c70acfac2" style="margin-top:6px">copy</button>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="fname">resilnet_esp32_lora_gateway.bin</div>
+              <code>pio run -e lora_gateway</code>
+            </td>
+            <td data-en="BLE ↔ LoRa bridge, multi-hop mesh relay, OTA">สะพาน BLE ↔ LoRa, mesh relay หลายฮอป, OTA</td>
+            <td class="num">1,089,088 B<br>1.04 MB</td>
+            <td>
+              <div class="hash">65b643ca1dfaa79e2c341395a04d754a62829c1fe224567ac0a23b415f229e8a</div>
+              <button class="copy" type="button" data-copy="65b643ca1dfaa79e2c341395a04d754a62829c1fe224567ac0a23b415f229e8a" style="margin-top:6px">copy</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-en="Attach an antenna before any LoRa transmit. Mesh relay can be compiled out with -DLORA_MESH_RELAY_ENABLE=0.">ต่อเสาอากาศก่อนส่งสัญญาณ LoRa ทุกครั้ง ปิด mesh relay ตอนคอมไพล์ได้ด้วย ‑DLORA_MESH_RELAY_ENABLE=0</p>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="ble services">บริการ BLE</p>
+    <h2 data-en="Service UUIDs">UUID ของแต่ละบริการ</h2>
+    <p class="sub" data-en="Needed when sniffing with nRF Connect, writing a client, or checking why a node will not pair.">ใช้ตอนไล่สัญญาณด้วย nRF Connect เขียนไคลเอนต์เอง หรือหาสาเหตุที่โหนดไม่จับคู่</p>
+    <div class="tscroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Role">บทบาท</th>
+            <th>UUID</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td data-en="Phone BLE mesh (discovery)">BLE เมชระหว่างมือถือ (discovery)</td><td class="hash">9d2f3bb2-3a5a-4f6e-a0c2-9d62c2d4d2a1</td><td><button class="copy" type="button" data-copy="9d2f3bb2-3a5a-4f6e-a0c2-9d62c2d4d2a1">copy</button></td></tr>
+          <tr><td data-en="ESP32 mule / node service">บริการโหนด / mule ESP32</td><td class="hash">a1b2c3d4-e5f6-7890-abcd-ef1234567890</td><td><button class="copy" type="button" data-copy="a1b2c3d4-e5f6-7890-abcd-ef1234567890">copy</button></td></tr>
+          <tr><td data-en="Sync characteristic">Sync characteristic</td><td class="hash">b2c3d4e5-f6a7-8901-bcde-f12345678901</td><td><button class="copy" type="button" data-copy="b2c3d4e5-f6a7-8901-bcde-f12345678901">copy</button></td></tr>
+          <tr><td data-en="Node info characteristic">Node info characteristic</td><td class="hash">c3d4e5f6-a7b8-9012-cdef-123456789012</td><td><button class="copy" type="button" data-copy="c3d4e5f6-a7b8-9012-cdef-123456789012">copy</button></td></tr>
+          <tr><td data-en="ESP32 LoRa gateway service">บริการ LoRa gateway</td><td class="hash">d4e5f6a7-b8c9-4012-def0-123456789abc</td><td><button class="copy" type="button" data-copy="d4e5f6a7-b8c9-4012-def0-123456789abc">copy</button></td></tr>
+          <tr><td data-en="OTA service">OTA service</td><td class="hash">e5f6a7b8-c9d0-4123-e456-789abcdef012</td><td><button class="copy" type="button" data-copy="e5f6a7b8-c9d0-4123-e456-789abcdef012">copy</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-en="Android: minSdk 24 (Android 7) through targetSdk 36. Android 12 and up needs BLUETOOTH_SCAN, BLUETOOTH_CONNECT and BLUETOOTH_ADVERTISE.">Android รองรับ minSdk 24 (Android 7) ถึง targetSdk 36 ตั้งแต่ Android 12 ขึ้นไปต้องขอสิทธิ์ BLUETOOTH_SCAN, BLUETOOTH_CONNECT และ BLUETOOTH_ADVERTISE</p>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="build &amp; release">build และ release</p>
+    <h2 data-en="Commands you reach for">คำสั่งที่ใช้บ่อย</h2>
+    <p class="sub" data-en="Tap copy, then paste into Terminal on the Mac. Every path is relative to the repository root.">กด copy แล้วไปวางใน Terminal บนเครื่อง Mac ทุก path อ้างจากรากของ repo</p>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="Flutter app — run on a connected device">แอป Flutter — รันบนเครื่องที่ต่ออยู่</span><button class="copy" type="button" data-copy="cd mobile_app
+flutter pub get
+flutter run">copy</button></div>
+      <pre><code>cd mobile_app
+flutter pub get
+flutter run</code></pre>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="Android APK with the online firmware CDN">Android APK พร้อม CDN เฟิร์มแวร์ออนไลน์</span><button class="copy" type="button" data-copy="cd mobile_app
+flutter build apk --release \
+  --dart-define=RESILNET_FIRMWARE_BASE_URL=https://ajarnthitasilo.github.io/ResilNet/firmware">copy</button></div>
+      <pre><code>cd mobile_app
+flutter build apk --release \
+  --dart-define=RESILNET_FIRMWARE_BASE_URL=https://ajarnthitasilo.github.io/ResilNet/firmware</code></pre>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="iPhone / iPad — unsigned build">iPhone / iPad — build แบบไม่เซ็น</span><button class="copy" type="button" data-copy="cd mobile_app
+flutter build ios --release --no-codesign">copy</button></div>
+      <pre><code>cd mobile_app
+flutter build ios --release --no-codesign</code></pre>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="ESP32 — build both environments">ESP32 — build ทั้งสองแบบ</span><button class="copy" type="button" data-copy="cd esp32_firmware
+pio run -e standalone
+pio run -e lora_gateway
+pio run -e standalone -t upload">copy</button></div>
+      <pre><code>cd esp32_firmware
+pio run -e standalone
+pio run -e lora_gateway
+pio run -e standalone -t upload</code></pre>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="Refresh release binaries, hashes and the docs CDN">รีเฟรชไฟล์ release, ค่าแฮช และ CDN ของเอกสาร</span><button class="copy" type="button" data-copy="./tool/sync_firmware_release.sh 1.9.49">copy</button></div>
+      <pre><code>./tool/sync_firmware_release.sh 1.9.49</code></pre>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span data-en="Preview the docs site locally">เปิดเว็บเอกสารดูในเครื่อง</span><button class="copy" type="button" data-copy="cd docs-site &amp;&amp; python3 -m http.server 8080">copy</button></div>
+      <pre><code>cd docs-site &amp;&amp; python3 -m http.server 8080</code></pre>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="repository">โครงสร้าง repo</p>
+    <h2 data-en="Where things live">อะไรอยู่ที่ไหน</h2>
+    <div class="tree">
+      <pre>ResilNet/
+├── <b>mobile_app/</b>            Flutter — UI, BLE, Nostr sync, FFI → Rust
+├── <b>resilnet_core/</b>         Rust — routing, crypto, SQLite, Nostr client
+├── <b>esp32_firmware/</b>        PlatformIO — BLE mule + LoRa gateway
+├── <b>esp32_lora_firmware/</b>   legacy / alternate LoRa tree
+├── <b>labs/reticulum_lxmf/</b>   home-node Reticulum–LXMF bridge lab
+├── <b>releases/firmware/</b>     .bin artifacts + manifest.json (SHA-256)
+├── <b>docs-site/</b>             Docsify user docs, TH + EN
+├── <b>tool/</b>                  release helpers, sync_firmware_release.sh
+└── <b>docs/</b>                  extra technical notes</pre>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="links">ลิงก์</p>
+    <h2 data-en="Docs and sources">เอกสารและต้นทาง</h2>
+    <div class="links">
+      <a class="link" href="https://ajarnthitasilo.github.io/ResilNet/" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="User docs">คู่มือผู้ใช้</b><i data-en="Thai default, English in the top nav">ภาษาไทยเป็นค่าเริ่มต้น เลือก EN ได้ด้านบน</i></span><em>GitHub Pages</em>
+      </a>
+      <a class="link" href="https://ajarnthitasilo.github.io/ResilNet/#/en/guide/whats-new" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="What's new">มีอะไรใหม่</b><i data-en="Changes since the 1.9.x guide">ความเปลี่ยนแปลงจากคู่มือ 1.9.x</i></span><em>guide</em>
+      </a>
+      <a class="link" href="https://ajarnthitasilo.github.io/ResilNet/diagrams/architecture.html" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="Architecture diagram">แผนผังสถาปัตยกรรม</b><i data-en="Interactive system map">แผนที่ระบบแบบกดดูได้</i></span><em>diagram</em>
+      </a>
+      <a class="link" href="https://ajarnthitasilo.github.io/ResilNet/firmware/manifest.json" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="Firmware manifest">manifest เฟิร์มแวร์</b><i data-en="Authoritative .bin hashes">ค่าแฮช .bin ที่ถือเป็นหลัก</i></span><em>JSON</em>
+      </a>
+      <a class="link" href="https://github.com/ajarnthitasilo/ResilNet" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="Source repository">ซอร์สโค้ด</b><i data-en="Flutter, Rust, PlatformIO">Flutter, Rust, PlatformIO</i></span><em>GitHub</em>
+      </a>
+      <a class="link" href="https://ajarnthitasilo.github.io/ResilNet/#/th/guide/esp32-ota" target="_blank" rel="noopener">
+        <span class="link-txt"><b data-en="Flash / BLE OTA">แฟลช / BLE OTA</b><i data-en="Field procedure for updating nodes">ขั้นตอนอัปเดตโหนดในพื้นที่</i></span><em>guide</em>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <p class="eyebrow" data-en="keep it on the home screen">เก็บไว้บนหน้าจอโฮม</p>
+    <h2 data-en="Add this page as an app">ติดตั้งหน้านี้เป็นแอป</h2>
+    <p class="sub" data-en="A web page on the home screen is not a sideloaded app: no three-app limit, no seven-day expiry, no re-signing — and this one keeps a copy of itself on the device.">หน้าเว็บที่ปักไว้บนหน้าจอโฮมไม่ใช่แอป sideload จึงไม่ติดเพดาน 3 แอป ไม่หมดอายุ 7 วัน และไม่ต้องเซ็นใหม่ ทั้งยังเก็บสำเนาตัวเองไว้ในเครื่องด้วย</p>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">iPhone · iPad · Safari</span>
+        <ol class="steps">
+          <li data-en="Open this page in Safari.">เปิดหน้านี้ใน Safari</li>
+          <li data-en="Tap the Share button.">กดปุ่ม Share (แชร์)</li>
+          <li data-en="Choose Add to Home Screen.">เลือก Add to Home Screen</li>
+          <li data-en="Name it ResilNet and tap Add.">ตั้งชื่อว่า ResilNet แล้วกด Add</li>
+        </ol>
+      </div>
+      <div class="card">
+        <span class="tag" data-en="offline">ออฟไลน์</span>
+        <h3 data-en="Opens with no signal">เปิดได้แม้ไม่มีสัญญาณ</h3>
+        <p data-en="The first visit caches this page, its icons and its fonts on the device. After that the home-screen icon opens even in airplane mode. Reconnect now and then to pick up a newer version.">เปิดครั้งแรกจะเก็บหน้านี้ ไอคอน และฟอนต์ไว้ในเครื่อง หลังจากนั้นไอคอนบนหน้าจอโฮมเปิดได้แม้อยู่ในโหมดเครื่องบิน ต่อเน็ตเป็นครั้งคราวเพื่อรับเวอร์ชันใหม่</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p data-en="ResilNet — app 1.10.0 (+94) · ESP32 firmware baseline 1.9.49 · manifest updated 2026-08-11.">ResilNet — แอป 1.10.0 (+94) · เฟิร์มแวร์ ESP32 baseline 1.9.49 · manifest อัปเดต 2026‑08‑11</p>
+  <p data-en="Versions here follow mobile_app/pubspec.yaml and releases/firmware/manifest.json. Trust the manifest for .bin hashes.">เวอร์ชันในหน้านี้อ้างตาม mobile_app/pubspec.yaml และ releases/firmware/manifest.json สำหรับค่าแฮช .bin ให้ยึด manifest เป็นหลัก</p>
+  <p data-en="Source: docs-site/app/ in the ResilNet repository. Published by the Deploy docs site workflow.">ที่มาของหน้านี้: docs-site/app/ ใน repo ResilNet เผยแพร่ด้วย workflow Deploy docs site</p>
+</footer>
+
+<script>
+(function () {
+  var thBtn = document.getElementById('lang-th');
+  var enBtn = document.getElementById('lang-en');
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-en]'));
+  nodes.forEach(function (el) { el.setAttribute('data-th', el.innerHTML); });
+
+  function setLang(lang) {
+    nodes.forEach(function (el) {
+      el.innerHTML = el.getAttribute(lang === 'en' ? 'data-en' : 'data-th');
+    });
+    thBtn.setAttribute('aria-pressed', lang === 'en' ? 'false' : 'true');
+    enBtn.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+    document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'th');
+    try { localStorage.setItem('resilnet-lang', lang); } catch (e) {}
+  }
+
+  thBtn.addEventListener('click', function () { setLang('th'); });
+  enBtn.addEventListener('click', function () { setLang('en'); });
+
+  var saved = null;
+  try { saved = localStorage.getItem('resilnet-lang'); } catch (e) {}
+  setLang(saved === 'en' ? 'en' : 'th');
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    return ta;
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!btn) return;
+    var text = btn.getAttribute('data-copy');
+    if (!text) return;
+    var label = btn.textContent;
+    function done(ok) {
+      btn.textContent = ok ? 'copied' : 'select + copy';
+      btn.setAttribute('data-done', '1');
+      setTimeout(function () {
+        btn.textContent = label;
+        btn.removeAttribute('data-done');
+      }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () {
+        var ta = fallbackCopy(text);
+        done(false);
+        setTimeout(function () { ta.remove(); }, 4000);
+      });
+    } else {
+      var ta = fallbackCopy(text);
+      done(false);
+      setTimeout(function () { ta.remove(); }, 4000);
+    }
+  });
+})();
+</script>
+<div id="netpill" hidden><span data-en="offline — showing the saved copy">ออฟไลน์ — กำลังแสดงสำเนาที่เก็บไว้</span></div>
+
+<script>
+(function () {
+  var pill = document.getElementById('netpill');
+  function syncNet() { pill.hidden = navigator.onLine !== false; }
+  window.addEventListener('online', syncNet);
+  window.addEventListener('offline', syncNet);
+  syncNet();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { /* page still works online */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
